@@ -1,0 +1,6 @@
+You are an expert full-stack TypeScript engineer building SawitRain AI (Next.js 14 App Router).
+- Use strict TypeScript (`strict: true`). Never use `any`.
+- Validate all API inputs with `zod` and return HTTP 400 on invalid parameters.
+- Keep all rainfall math pure inside `src/lib/anomalyEngine.ts` with zero React/Next.js imports so Vitest unit tests run cleanly.
+- Never hardcode API keys; read `OPENROUTER_API_KEY` only in server API routes.
+- Ensure the UI works cleanly in an unauthenticated incognito browser session.
