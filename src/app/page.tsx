@@ -80,7 +80,60 @@ export default function SawitRainDashboard() {
         ...(analogYear ? { analogYear } : {}),
       });
 
-      const res = await fetch(`/api/rainfall?${params.toString()}`); const data = await res.json(); if (!res.ok) { throw new Error(data.error \vert{}\vert{} 'Failed to fetch rainfall telemetry'); }  setSummary(data); setLoadingData(false);  // Automatically trigger AI Agronomic Risk Assessment setLoadingAI(true); const aiRes = await fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), }); const aiData = await aiRes.json(); if (!aiRes.ok) { throw new Error(aiData.error \vert{}\vert{} 'Failed to generate AI risk memo'); } setMemo(aiData); } catch (err) { setError(err instanceof Error ? err.message : 'Unexpected error'); setLoadingData(false); } finally { setLoadingAI(false); } }, [regionId, startDate, endDate, analogYear]);  useEffect(() => { runAnalysis(); }, [runAnalysis]);  const applyPreset = (days: number) => { const next = getDefaultDates(days); setStartDate(next.startDate); setEndDate(next.endDate); };  const exportCsv = () => { if (!summary) return; const headers = ['Date', 'Actual_or_Forecast_mm', '5Yr_Avg_mm', 'Analog_mm', 'Is_Forecast']; const rows = summary.dailySeries.map((d) => [ d.date, d.actualMm, d.fiveYearAvgMm, d.analogMm ?? '', d.isForecast ? 'YES' : 'NO', ]); const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n'); const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `sawitrain_${summary.regionId}_${summary.startDate}_to_${summary.endDate}.csv`;
+      const res = await fetch(`/api/rainfall?${params.toString()}`);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to fetch rainfall telemetry');
+      }
+      setSummary(data);
+      setLoadingData(false);
+
+      // Automatically trigger AI Agronomic Risk Assessment
+      setLoadingAI(true);
+      const aiRes = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const aiData = await aiRes.json();
+      if (!aiRes.ok) {
+        throw new Error(aiData.error || 'Failed to generate AI risk memo');
+      }
+      setMemo(aiData);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unexpected error');
+      setLoadingData(false);
+    } finally {
+      setLoadingAI(false);
+    }
+  }, [regionId, startDate, endDate, analogYear]);
+
+  useEffect(() => {
+    runAnalysis();
+  }, [runAnalysis]);
+
+  const applyPreset = (days: number) => {
+    const next = getDefaultDates(days);
+    setStartDate(next.startDate);
+    setEndDate(next.endDate);
+  };
+
+  const exportCsv = () => {
+    if (!summary) return;
+    const headers = ['Date', 'Actual_or_Forecast_mm', '5Yr_Avg_mm', 'Analog_mm', 'Is_Forecast'];
+    const rows = summary.dailySeries.map((d) => [
+      d.date,
+      d.actualMm,
+      d.fiveYearAvgMm,
+      d.analogMm ?? '',
+      d.isForecast ? 'YES' : 'NO',
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sawitrain_${summary.regionId}_${summary.startDate}_to_${summary.endDate}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -316,7 +369,24 @@ export default function SawitRainDashboard() {
                     <Bar dataKey="actualMm" name="Actual / 7D Forecast (mm)" radius={[2, 2, 0, 0]}>
                       {summary.dailySeries.map((entry, index) => (
                         <Cell
-                          key={`cell-${index}`} fill={entry.isForecast ? '#f59e0b' : '#38bdf8'} /> ))} </Bar> <Line type="monotone" dataKey="fiveYearAvgMm" name="5-Yr Normal (mm)" stroke="#10b981" strokeWidth={2} dot={false} /> {analogYear && ( <Line type="monotone" dataKey="analogMm" name={`${analogYear} Analog (mm)`}
+                          key={`cell-${index}`}
+                          fill={entry.isForecast ? '#f59e0b' : '#38bdf8'}
+                        />
+                      ))}
+                    </Bar>
+                    <Line
+                      type="monotone"
+                      dataKey="fiveYearAvgMm"
+                      name="5-Yr Normal (mm)"
+                      stroke="#10b981"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    {analogYear && (
+                      <Line
+                        type="monotone"
+                        dataKey="analogMm"
+                        name={`${analogYear} Analog (mm)`}
                         stroke="#f43f5e"
                         strokeWidth={1.5}
                         strokeDasharray="4 4"
