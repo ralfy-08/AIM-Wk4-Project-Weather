@@ -124,6 +124,7 @@ export async function POST(req: Request) {
       system: SYSTEM_PROMPT,
       prompt: `Verified rainfall anomaly metrics:\n${JSON.stringify(metrics, null, 2)}`,
       temperature: 0.2,
+      maxOutputTokens: 1200,
     });
 
     return NextResponse.json(object);
