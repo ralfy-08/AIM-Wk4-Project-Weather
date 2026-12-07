@@ -1,6 +1,6 @@
 # SawitRain AI
 
-**Live Deployment:** https://your-app.vercel.app
+**Live Deployment:** (https://aim-wk4-project-weather.vercel.app/)
 
 SawitRain AI is an agentic rainfall-anomaly and supply-risk monitoring platform for the Malaysian and Indonesian palm oil (sawit) sector. It tracks precipitation anomalies and El Niño-style dry-spell risk across **9 major plantation regions** — 6 in Indonesia (Riau, North Sumatra, South Sumatra, Central Kalimantan, East Kalimantan, South Kalimantan) and 3 in Malaysia (Sabah, Sarawak, Peninsular Malaysia) — sampled at **90 estate-belt coordinates** (10 per region).
 
