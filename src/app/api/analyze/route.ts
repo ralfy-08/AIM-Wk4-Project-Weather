@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
-import { generateObject } from 'ai';
+import { generateObject, JSONParseError, NoObjectGeneratedError } from 'ai';
+
+export const maxDuration = 30;
+
+const GENERATE_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 1500;
 
 const DailySeriesPointSchema = z.object({
   date: z.string(),
@@ -61,6 +66,16 @@ Return a structured desk memo that separates:
 
 Keep each text field to 1-3 tight sentences suitable for a trading desk.`;
 
+function isTransientGenerateError(err: unknown): boolean {
+  if (NoObjectGeneratedError.isInstance(err) || JSONParseError.isInstance(err)) return true;
+  if (err instanceof Error && err.name === 'AI_NoObjectGeneratedError') return true;
+
+  const message = err instanceof Error ? err.message : String(err);
+  return /could not parse|failed to parse|no object generated|unexpected token|invalid json|not valid json/i.test(
+    message
+  );
+}
+
 export async function POST(req: Request) {
   let body: unknown;
   try {
@@ -116,16 +131,33 @@ export async function POST(req: Request) {
   });
 
   try {
-    const { object } = await generateObject({
-      model: openrouter.chat(process.env.OPENROUTER_MODEL ?? 'openai/gpt-4o-mini'),
-      schema: DeskMemoSchema,
-      schemaName: 'DeskMemo',
-      schemaDescription: 'Structured agronomic supply-risk desk memo grounded in verified rainfall metrics.',
-      system: SYSTEM_PROMPT,
-      prompt: `Verified rainfall anomaly metrics:\n${JSON.stringify(metrics, null, 2)}`,
-      temperature: 0.2,
-      maxOutputTokens: 1200,
-    });
+    let object: z.infer<typeof DeskMemoSchema> | undefined;
+
+    for (let attempt = 1; attempt <= GENERATE_ATTEMPTS; attempt += 1) {
+      try {
+        const result = await generateObject({
+          model: openrouter.chat(process.env.OPENROUTER_MODEL ?? 'openai/gpt-4o-mini'),
+          schema: DeskMemoSchema,
+          schemaName: 'DeskMemo',
+          schemaDescription:
+            'Structured agronomic supply-risk desk memo grounded in verified rainfall metrics.',
+          system: SYSTEM_PROMPT,
+          prompt: `Verified rainfall anomaly metrics:\n${JSON.stringify(metrics, null, 2)}`,
+          temperature: 0.2,
+          maxOutputTokens: 1500,
+        });
+        object = result.object;
+        break;
+      } catch (err) {
+        const canRetry = attempt < GENERATE_ATTEMPTS && isTransientGenerateError(err);
+        if (!canRetry) throw err;
+        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+      }
+    }
+
+    if (!object) {
+      throw new Error('OpenRouter returned no desk memo');
+    }
 
     return NextResponse.json(object);
   } catch (err) {
