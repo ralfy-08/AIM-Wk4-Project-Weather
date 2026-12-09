@@ -96,3 +96,11 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request 
 ### `POST /api/analyze`
 
 Accepts a verified `AnomalySummary` JSON body and returns a structured `DeskMemo`.
+
+## 7. Documentation & Artifacts
+- [Product Requirements Document (PRD)](./docs/PRD.md)
+- [System Architecture](./docs/architecture.md)
+- [Technical Specification](./spec.md)
+- [Project Reflection](./docs/reflection.md)
+
+
